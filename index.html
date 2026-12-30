@@ -215,7 +215,7 @@
   <main class="stage" id="stage"></main>
 </div>
 
-<dialog id="settings" tabindex="-1" autofocus aria-label="Settings">
+<dialog id="settings" tabindex="-1" aria-label="Settings">
   <p class="ver"><b>Bench Converter</b><span id="version"></span></p>
   <p class="lab">Colours</p>
   <div class="seg" id="themes" role="group" aria-label="Colours">
@@ -560,7 +560,7 @@ Array.prototype.forEach.call($('themes').children,function(b){
 var VERSION='2.1';                                  /* raise this with every change that goes live */
 $('version').textContent='Version '+VERSION;
 $('addr').textContent=location.host||'a file on this device';
-$('settings-btn').addEventListener('click',function(){ $('settings').showModal(); });
+$('settings-btn').addEventListener('click',function(){ $('settings').showModal(); $('settings').focus(); });
 $('settings-close').addEventListener('click',function(){ $('settings').close(); });
 $('settings').addEventListener('click',function(e){ if(e.target===this){ var r=this.getBoundingClientRect();   /* tap outside closes */
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) this.close(); } });
