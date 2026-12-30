@@ -1,5 +1,7 @@
 # Bench Converter
 
+**Open the tool: https://nimageran.github.io/shop-converter/**
+
 Unit converter and calculator for the shop floor. Plain HTML, no build step.
 
 - `index.html` – the whole tool
