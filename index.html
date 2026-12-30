@@ -1,1050 +1,793 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="apple-touch-icon" sizes="180x180" href="calculator-icon.png">
 <meta charset="UTF-8">
+<title>Bench Converter</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Open full screen like an app when saved to the home screen -->
+<link rel="apple-touch-icon" sizes="180x180" href="calculator-icon.png">
+<link rel="icon" type="image/png" href="calculator-icon.png">
+<!-- use-credentials: the manifest sits behind the site sign-in -->
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Converter">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#e9edf1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#080d14" media="(prefers-color-scheme: dark)">
-<style>
-  :root{ color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  html,body{margin:0;}
-  /* Stop double-tap zoom on phones (pinch-zoom still works) */
-  html,body,button,input,.key{touch-action:manipulation;}
-  /* App feel: no page bounce, no grey tap flash, no text selection / callout on buttons */
-  html{background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%;}
-  body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
-  button,.key,.chip,label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  img{max-width:100%;}
-  [hidden]{display:none !important;}
-</style>
-<title>Bench Converter</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<meta name="theme-color" id="theme-color" content="#e9edf1">
 <style>
   :root{
-    color-scheme: light;
-    --bg:#e9edf1;
-    --panel:#ffffff;
-    --sunk:#f3f6f8;
-    --line:#d4dce4;
-    --line-soft:#e4eaf0;
-    --text:#0e1a25;
-    --muted:#5d6c7b;
-    --imp:#9a5500;
-    --imp-soft:rgba(154,85,0,.10);
-    --met:#0a6580;
-    --met-soft:rgba(10,101,128,.10);
-    --accent:#0a6580;
-    --accent-soft:rgba(10,101,128,.10);
-    --bad:#a3282c;
-    --shadow:0 1px 2px rgba(14,26,37,.07), 0 10px 30px rgba(14,26,37,.06);
-    --grid:rgba(14,26,37,.045);
-    --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --mono:'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      color-scheme: dark;
-      --bg:#080d14;
-      --panel:#101a26;
-      --sunk:#0a121c;
-      --line:#20303f;
-      --line-soft:#182533;
-      --text:#e7eef6;
-      --muted:#8699ad;
-      --imp:#f0a94a;
-      --imp-soft:rgba(240,169,74,.12);
-      --met:#4fc9ea;
-      --met-soft:rgba(79,201,234,.12);
-      --accent:#4fc9ea;
-      --accent-soft:rgba(79,201,234,.12);
-      --bad:#ef6a6a;
-      --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 40px rgba(0,0,0,.45);
-      --grid:rgba(79,201,234,.05);
-    }
+    color-scheme:light;
+    --bg:#e9edf1; --panel:#fff; --sunk:#f3f6f8; --line:#c9d3dc; --line-soft:#e1e7ed;
+    --text:#0e1a25; --muted:#51606e;
+    --imp:#8f4e00; --met:#0a6580; --accent:#0a6580; --on-accent:#fff;
+    --accent-soft:rgba(10,101,128,.12); --bad:#a3282c; --bad-soft:rgba(163,40,44,.10);
+    --glow:none;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   }
   :root[data-theme="dark"]{
-    color-scheme: dark;
-    --bg:#080d14;
-    --panel:#101a26;
-    --sunk:#0a121c;
-    --line:#20303f;
-    --line-soft:#182533;
-    --text:#e7eef6;
-    --muted:#8699ad;
-    --imp:#f0a94a;
-    --imp-soft:rgba(240,169,74,.12);
-    --met:#4fc9ea;
-    --met-soft:rgba(79,201,234,.12);
-    --accent:#4fc9ea;
-    --accent-soft:rgba(79,201,234,.12);
-    --bad:#ef6a6a;
-    --shadow:0 1px 2px rgba(0,0,0,.5), 0 14px 40px rgba(0,0,0,.45);
-    --grid:rgba(79,201,234,.05);
+    color-scheme:dark;
+    --bg:#080d14; --panel:#101a26; --sunk:#182432; --line:#2b3d4f; --line-soft:#1c2a38;
+    --text:#eef4fa; --muted:#9aacbf;
+    --imp:#f0a94a; --met:#4fc9ea; --accent:#4fc9ea; --on-accent:#06222b;
+    --accent-soft:rgba(79,201,234,.16); --bad:#ff8585; --bad-soft:rgba(255,133,133,.12);
   }
-
-  /* ---------- neon: a deliberate single-look theme, chosen from the toggle ---------- */
   :root[data-theme="neon"]{
-    color-scheme: dark;
-    --bg:#0a0615;
-    --panel:#150c2b;
-    --sunk:#0c0620;
-    --line:#3b2071;
-    --line-soft:#26123f;
-    --text:#f4ecff;
-    --muted:#a78ed8;
-    --imp:#ff4fd8;
-    --imp-soft:rgba(255,79,216,.14);
-    --met:#3ae6ff;
-    --met-soft:rgba(58,230,255,.13);
-    --accent:#b06bff;
-    --accent-soft:rgba(176,107,255,.18);
-    --bad:#ff6b81;
-    --shadow:0 0 0 1px rgba(176,107,255,.14), 0 18px 50px rgba(110,35,210,.40);
-    --grid:rgba(176,107,255,.07);
+    color-scheme:dark;
+    --bg:#0a0615; --panel:#150c2b; --sunk:#1e1139; --line:#47298a; --line-soft:#2a1548;
+    --text:#f4ecff; --muted:#b7a1e4;
+    --imp:#ff4fd8; --met:#3ae6ff; --accent:#b97bff; --on-accent:#16062e;
+    --accent-soft:rgba(176,107,255,.22); --bad:#ff8296; --bad-soft:rgba(255,130,150,.12);
+    --glow:0 0 16px rgba(176,107,255,.45);
   }
-  :root[data-theme="neon"] body{
-    background-image:
-      radial-gradient(900px 480px at 50% -10%, rgba(176,107,255,.20), transparent 70%),
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size:auto, 32px 32px, 32px 32px;
-  }
-  :root[data-theme="neon"] .mark,
-  :root[data-theme="neon"] .tab[aria-selected="true"]{
-    box-shadow:0 0 14px rgba(176,107,255,.45); text-shadow:0 0 10px rgba(176,107,255,.7);
-  }
-  :root[data-theme="neon"] input.val{
-    border-color:rgba(176,107,255,.40);
-    box-shadow:inset 0 0 14px rgba(176,107,255,.14), 0 0 10px rgba(176,107,255,.10);
-    text-shadow:0 0 9px rgba(244,236,255,.45);
-  }
-  :root[data-theme="neon"] input.val:focus{
-    border-color:var(--accent);
-    box-shadow:inset 0 0 18px rgba(176,107,255,.26), 0 0 20px rgba(176,107,255,.45);
-  }
-  :root[data-theme="neon"] .row.imp .sym{text-shadow:0 0 10px rgba(255,79,216,.75);}
-  :root[data-theme="neon"] .row.met .sym{text-shadow:0 0 10px rgba(58,230,255,.75);}
-  :root[data-theme="neon"] .chip .v,
-  :root[data-theme="neon"] .preview.final{text-shadow:0 0 10px rgba(176,107,255,.55);}
-  :root[data-theme="neon"] .pchip[aria-pressed="true"],
-  :root[data-theme="neon"] .key.eq{box-shadow:0 0 16px rgba(176,107,255,.55);}
-  :root[data-theme="neon"] #expr{
-    border-color:rgba(176,107,255,.40);
-    box-shadow:inset 0 0 16px rgba(176,107,255,.16);
-    text-shadow:0 0 10px rgba(244,236,255,.5);
-  }
-  :root[data-theme="neon"] .key.op{text-shadow:0 0 9px rgba(176,107,255,.6);}
-  :root[data-theme="neon"] .key.fn{text-shadow:0 0 9px rgba(58,230,255,.6);}
 
   *{box-sizing:border-box;}
+  [hidden]{display:none!important;}
+  html{background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%;}
   body{
-    margin:0;
-    font-family:var(--sans);
-    color:var(--text);
-    background-color:var(--bg);
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size:32px 32px;
-    -webkit-text-size-adjust:100%;
-  }
-  .wrap{max-width:560px;margin:0 auto;padding-inline:16px;padding-block:0 32px;}
-
-  /* ---------- layout: presets above on a phone, beside on a wide screen ---------- */
-  .layout{display:grid;gap:14px;}
-  .presets{
-    order:-1;
-    background:var(--sunk);border:1px solid var(--line);border-radius:12px;
-    padding:12px 14px 14px;
-  }
-  .presets h3{
-    margin:0 0 10px;font-family:var(--mono);font-size:.66rem;font-weight:600;
-    letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
-  }
-  .pgroup + .pgroup{margin-top:12px;}
-  .plabel{
-    display:block;margin-bottom:7px;
-    font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;
-  }
-  .pgroup.imp .plabel{color:var(--imp);}
-  .pgroup.met .plabel{color:var(--met);}
-  .pchips{display:flex;flex-wrap:wrap;gap:7px;}
-  .pchip{
-    min-height:40px;padding:0 12px;cursor:pointer;border-radius:8px;
-    background:var(--panel);border:1px solid var(--line);color:var(--text);
-    font-family:var(--mono);font-size:.84rem;font-variant-numeric:tabular-nums;
-  }
-  .pchip:hover{border-color:var(--accent);color:var(--accent);}
-  .pchip[aria-pressed="true"]{
-    background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600;
-  }
-  @media (min-width:780px){
-    .wrap{max-width:880px;}
-    .layout.two{grid-template-columns:minmax(0,1fr) 232px;align-items:start;}
-    .presets{order:2;}
-  }
-
-  /* ---------- top bar ---------- */
-  .topbar{
-    position:sticky;top:env(safe-area-inset-top, 0px);z-index:20;
-    display:flex;align-items:center;gap:12px;
-    padding-block:14px 12px;
-    background:var(--bg);
-    border-bottom:1px solid var(--line-soft);
-  }
-  .mark{
-    width:34px;height:34px;flex:none;border-radius:8px;
-    display:grid;place-items:center;
-    background:var(--accent-soft);color:var(--accent);
-    font-family:var(--mono);font-weight:600;font-size:.82rem;letter-spacing:-.02em;
-    border:1px solid var(--line);
-  }
-  .titles h1{font-size:1.02rem;margin:0;font-weight:600;letter-spacing:-.01em;}
-  .titles p{margin:1px 0 0;font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;}
-  .spacer{flex:1;}
-  .icon-btn{
-    width:38px;height:38px;flex:none;border-radius:9px;cursor:pointer;
-    background:var(--panel);border:1px solid var(--line);color:var(--muted);
-    display:grid;place-items:center;font-size:1rem;
-  }
-  .icon-btn:hover{color:var(--text);border-color:var(--accent);}
-
-  /* ---------- tabs ---------- */
-  .tabs{
-    display:flex;flex-wrap:wrap;gap:8px;
-    padding-block:12px;
-  }
-  .tab{
-    flex:none;cursor:pointer;white-space:nowrap;
-    font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
-    padding:11px 15px;border-radius:8px;min-height:44px;
-    background:var(--panel);border:1px solid var(--line);color:var(--muted);
-  }
-  .tab:hover{color:var(--text);}
-  .tab[aria-selected="true"]{
-    background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600;
-  }
-
-  /* ---------- panel ---------- */
-  .panel{
-    background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    box-shadow:var(--shadow);overflow:hidden;
-  }
-  .panel-head{
-    display:flex;align-items:baseline;gap:10px;
-    padding:14px 16px;border-bottom:1px solid var(--line-soft);
-  }
-  .panel-head h2{margin:0;font-size:1rem;font-weight:600;}
-  .panel-head .base{
-    font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-left:auto;text-align:right;
-  }
-
-  /* ---------- unit rows ---------- */
-  .rows{display:flex;flex-direction:column;}
-  .row{
-    display:flex;align-items:center;gap:10px;
-    padding:9px 16px;border-bottom:1px solid var(--line-soft);
-  }
-  .row:last-child{border-bottom:0;}
-  .row.imp{box-shadow:inset 3px 0 0 var(--imp);}
-  .row.met{box-shadow:inset 3px 0 0 var(--met);}
-  .sym{
-    flex:none;min-width:58px;text-align:center;
-    font-family:var(--mono);font-size:.8rem;font-weight:600;
-    padding:5px 7px;border-radius:6px;border:1px solid transparent;
-  }
-  .row.imp .sym{color:var(--imp);background:var(--imp-soft);border-color:var(--imp-soft);}
-  .row.met .sym{color:var(--met);background:var(--met-soft);border-color:var(--met-soft);}
-  .uname{flex:none;width:96px;font-size:.8rem;color:var(--muted);}
-  .field{flex:1;min-width:0;position:relative;}
-  input.val{
-    width:100%;height:46px;padding:0 12px;
-    font-family:var(--mono);font-size:1.12rem;font-weight:500;
-    color:var(--text);background:var(--sunk);
-    border:1px solid var(--line);border-radius:8px;
-    text-align:right;outline:none;
+    margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);
     font-variant-numeric:tabular-nums;
+    overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   }
-  input.val::placeholder{color:var(--muted);opacity:.55;font-weight:400;}
-  input.val:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
-  input.val.bad{border-color:var(--bad);}
-  .copy{
-    flex:none;width:38px;height:38px;border-radius:8px;cursor:pointer;
-    background:transparent;border:1px solid var(--line);color:var(--muted);
-    display:grid;place-items:center;
+  button{
+    font:inherit;color:inherit;margin:0;cursor:pointer;touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
-  .copy:hover{color:var(--accent);border-color:var(--accent);}
-  .copy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;}
-  .copy.done{color:var(--accent);border-color:var(--accent);background:var(--accent-soft);}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:1px;}
 
-  /* ---------- readout strip ---------- */
-  .readout{
-    display:flex;flex-wrap:wrap;gap:8px;
-    padding:12px 16px;background:var(--sunk);border-top:1px solid var(--line-soft);
+  /* One screen: everything is visible at once, rows and keys share the height. */
+  .app{
+    display:flex;flex-direction:column;gap:6px;
+    max-width:520px;min-height:100vh;min-height:100dvh;margin:0 auto;
+    padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+            calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
   }
+
+  .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+  .tab{
+    min-height:42px;padding:0;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--muted);font-size:13px;font-weight:600;letter-spacing:-.03em;
+  }
+  .tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:var(--glow);}
+
+  .bar{display:flex;align-items:center;gap:8px;min-height:36px;}
+  .bar h1{margin:0;font-size:18px;font-weight:700;flex:1;}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);}
+  .seg button{border:0;background:none;min-height:36px;padding:0 11px;font-size:13px;font-weight:600;color:var(--muted);}
+  .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);}
+  .icon-btn{
+    width:44px;height:38px;padding:0;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--muted);display:grid;place-items:center;
+  }
+
+  /* ---------- converter ---------- */
+  .stage{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;}
+  .left,.right{display:flex;flex-direction:column;gap:6px;}
+  .left{flex:1 0 auto;} .right{flex:1.1 0 auto;}
+  .rows{
+    flex:1;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  }
+  .row{flex:1 0 37px;max-height:62px;display:flex;align-items:stretch;border-bottom:1px solid var(--line-soft);}
+  .row:last-child{border-bottom:0;}
+  .pick{
+    flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;
+    border:0;background:none;padding:0 4px 0 10px;border-left:5px solid var(--c);
+  }
+  .row.imp{--c:var(--imp);} .row.met{--c:var(--met);}
+  .unit{flex:none;width:104px;line-height:1.12;}
+  .unit b{display:block;font-size:16px;color:var(--c);}
+  .unit small{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .val{flex:1;min-width:0;text-align:right;font-size:22px;font-weight:600;white-space:nowrap;}
+  .val.long{font-size:17px;}
+  .val.empty{color:var(--muted);font-weight:400;}
+  .row.on{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent);border-radius:8px;}
+  .val em{font-style:normal;font-weight:500;color:var(--muted);margin-left:7px;}
+  .row.on .val span::after{
+    content:'';display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-.12em;
+    background:var(--accent);animation:blink 1.1s steps(1) infinite;
+  }
+  .row.on.fresh .val span{background:var(--accent);color:var(--on-accent);border-radius:4px;padding:0 4px;}
+  .row.on.fresh .val span::after{display:none;}
+  .row.on.bad{background:var(--bad-soft);box-shadow:inset 0 0 0 2px var(--bad);}
+  @keyframes blink{50%{opacity:0;}}
+  .copy{flex:none;width:46px;border:0;background:none;color:var(--muted);display:grid;place-items:center;font-size:12px;font-weight:700;}
+  .copy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;}
+  .copy.done{color:var(--accent);}
+
+  .info{
+    min-height:50px;display:flex;align-items:stretch;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  }
+  .info p{margin:0;padding:6px 12px;align-self:center;font-size:14px;line-height:1.3;color:var(--muted);}
+  .info p.bad{color:var(--bad);font-weight:600;}
+  .cell{flex:1 1 0;min-width:0;padding:4px 8px;border-left:1px solid var(--line-soft);line-height:1.18;}
+  .cell:first-child{border-left:0;}
+  .cell small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;}
+  .cell b{display:block;font-size:17px;white-space:nowrap;}
+  .cell b.long{font-size:13px;line-height:20px;letter-spacing:-.03em;}
+
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px;flex:none;}
+  .chips::-webkit-scrollbar{display:none;}
   .chip{
-    display:flex;align-items:baseline;gap:8px;
-    padding:8px 11px;border-radius:7px;
-    background:var(--panel);border:1px solid var(--line);
+    flex:none;min-height:40px;min-width:46px;padding:0 11px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel);font-size:15px;font-weight:600;
   }
-  .chip .k{font-family:var(--mono);font-size:.63rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
-  .chip .v{font-family:var(--mono);font-size:.92rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
-  .chip.warn .v{color:var(--imp);}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
 
-  .foot{
-    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-    padding:11px 16px;border-top:1px solid var(--line-soft);
+  .pad{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(44px,1fr);gap:6px;}
+  .key{
+    border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0;
+    font-size:23px;font-weight:600;display:grid;place-items:center;max-height:80px;
   }
-  .hint{font-size:.76rem;color:var(--muted);flex:1;min-width:160px;}
-  .hint code{font-family:var(--mono);color:var(--text);font-size:.74rem;}
-  .btn{
-    cursor:pointer;min-height:40px;padding:0 15px;border-radius:8px;
-    font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;
-    background:transparent;border:1px solid var(--line);color:var(--muted);
-  }
-  .btn:hover{color:var(--text);border-color:var(--accent);}
+  .key:active{background:var(--accent-soft);border-color:var(--accent);}
+  .key.fn{background:var(--sunk);color:var(--accent);font-size:17px;}
+  .key.op{background:var(--sunk);color:var(--accent);}
+  .key.del{background:var(--sunk);color:var(--imp);font-size:17px;}
+  .key.eq{background:var(--accent);border-color:var(--accent);color:var(--on-accent);grid-column:span 2;box-shadow:var(--glow);}
+  .key.wide{grid-column:span 2;}
 
   /* ---------- calculator ---------- */
-  .calc-screen{padding:16px 16px 10px;}
-  #expr{
-    width:100%;min-height:56px;padding:12px 14px;
-    font-family:var(--mono);font-size:1.34rem;font-weight:500;
-    text-align:right;color:var(--text);background:var(--sunk);
-    border:1px solid var(--line);border-radius:8px;outline:none;
-    overflow-x:auto;white-space:nowrap;
+  .calc .pad{grid-template-columns:repeat(5,1fr);}
+  .calc .right{flex:3 0 auto;}
+  .hist{flex:1 0 74px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}
+  .hist p{margin:0 4px;font-size:13px;color:var(--muted);}
+  .hist button{
+    display:flex;gap:10px;align-items:center;justify-content:flex-end;min-height:36px;padding:0 10px;
+    border:0;border-radius:8px;background:none;color:var(--muted);font-size:15px;white-space:nowrap;
   }
-  #expr:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
-  #expr:empty::before{content:'0';color:var(--muted);opacity:.55;}
-  .preview{
-    display:flex;align-items:center;gap:10px;justify-content:flex-end;
-    min-height:30px;padding:7px 2px 0;
-    font-family:var(--mono);font-size:.94rem;color:var(--muted);
-    font-variant-numeric:tabular-nums;
-  }
-  .preview .eq{opacity:.6;}
-  .preview.error{color:var(--bad);font-size:.8rem;}
-  .preview.final{color:var(--accent);font-size:1.15rem;font-weight:600;}
-  .ansbar{
-    display:flex;gap:8px;align-items:center;padding:0 16px 12px;
-    font-family:var(--mono);font-size:.72rem;color:var(--muted);
-  }
-  .ansbar button{
-    cursor:pointer;padding:7px 11px;min-height:36px;border-radius:7px;
-    background:var(--accent-soft);border:1px solid var(--line);color:var(--accent);
-    font-family:var(--mono);font-size:.72rem;
-  }
-  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 16px;}
-  .key{
-    min-height:56px;cursor:pointer;border-radius:9px;
-    background:var(--sunk);border:1px solid var(--line);color:var(--text);
-    font-family:var(--mono);font-size:1.18rem;font-weight:500;
-    display:grid;place-items:center;
-    transition:transform .06s ease, background .12s ease;
-  }
-  .key:hover{background:var(--accent-soft);border-color:var(--accent);}
-  .key:active{transform:scale(.97);}
-  .key.fn{font-size:1rem;color:var(--met);}
-  .key.op{color:var(--accent);font-size:1.25rem;}
-  .key.warnk{color:var(--imp);}
-  .key.eq{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600;}
-  .key.eq:hover{background:var(--accent);opacity:.9;}
+  .hist button span{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .hist button b{color:var(--text);flex:none;}
+  .screen{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:right;}
+  .expr{min-height:32px;font-size:22px;line-height:1.35;overflow-wrap:anywhere;max-height:90px;overflow-y:auto;}
+  .res{display:flex;align-items:center;gap:8px;min-height:44px;}
+  .res output{flex:1;font-size:28px;font-weight:700;color:var(--muted);white-space:nowrap;}
+  .res output.final{color:var(--accent);}
+  .res output.err{font-size:15px;color:var(--bad);white-space:normal;}
+  .res .copy{height:44px;margin-left:-12px;}
+  .frac{min-height:19px;font-size:14px;color:var(--muted);}
 
-  .note{
-    margin-top:14px;padding:12px 14px;border-radius:10px;
-    background:var(--panel);border:1px solid var(--line);
-    font-size:.76rem;line-height:1.55;color:var(--muted);
+  @media (max-height:690px) and (max-width:779px){
+    .tab{min-height:38px;} .chip{min-height:38px;} .pad{gap:5px;}
+    .row{flex-basis:35px;} .unit{line-height:1;} .unit b{font-size:15px;}
+    .app,.stage,.left,.right{gap:5px;} .info{min-height:48px;}
+    .pad{grid-auto-rows:minmax(42px,1fr);} .hist{flex-basis:38px;}
+    .hist button{min-height:32px;} .hist button:not(:last-child){display:none;}
   }
-  .note b{color:var(--text);font-weight:600;}
-  .note code{font-family:var(--mono);font-size:.72rem;color:var(--text);}
-
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
-  @media (max-width:520px){
-    .uname{display:none;}
-    .row{gap:8px;padding-inline:12px;}
-    .sym{min-width:52px;}
+  @media (max-width:359px){ .tab{font-size:11px;} .unit{width:92px;} .cell{padding-inline:5px;} }
+  @media (min-width:780px){
+    .app{max-width:940px;min-height:0;padding-top:18px;gap:12px;}
+    .tabs{grid-template-columns:repeat(12,1fr);}
+    .stage{flex-direction:row;gap:14px;align-items:stretch;}
+    .left,.right,.calc .right{flex:1 1 0;min-width:0;}
+    .row{flex-basis:54px;} .unit{width:140px;}
+    .pad{grid-auto-rows:minmax(54px,1fr);}
+    .chips{flex-wrap:wrap;margin:0;padding:0;}
+    .key:hover,.chip:hover,.tab:hover,.icon-btn:hover{border-color:var(--accent);}
   }
-  @media (max-width:360px){ .key{min-height:50px;} }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;}}
 </style>
-
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="mark">±0</div>
-    <div class="titles">
-      <h1>Bench Converter</h1>
-      <p id="subtitle">Length</p>
+<div class="app">
+  <nav class="tabs" id="tabs" aria-label="What to convert"></nav>
+  <header class="bar">
+    <h1 id="title"></h1>
+    <div class="seg" id="digits" role="group" aria-label="Digits shown">
+      <button type="button" data-full="0">Rounded</button><button type="button" data-full="1">All digits</button>
     </div>
-    <div class="spacer"></div>
-    <button class="icon-btn" id="theme" type="button" title="Switch light / dark" aria-label="Switch light or dark theme"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+    <button class="icon-btn" id="theme" type="button"></button>
   </header>
-
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Modules"></nav>
-
-  <main id="stage"></main>
-
-  <div class="note">
-    <b>Accuracy.</b> Every factor is the exact defined value — 1 in = 25.4 mm, 1 lb = 0.45359237 kg,
-    1 psi = 1 lbf/in², 1 kgf = 9.80665 N — so torque, force, pressure and length all agree with one another.
-    Results carry 8 significant figures. Inch fields also accept shop fractions: type <code>3-1/2</code>,
-    <code>3 1/2</code> or <code>.5</code>.
-  </div>
+  <main class="stage" id="stage"></main>
 </div>
 
 <script>
-/* ============================================================
-   ENGINE — verified against reference values (119 checks)
-   ============================================================ */
+/* ENGINE-START — no page access in this block; tests/engine.test.js runs it on its own */
+
+/* ---- numbers in ---- */
+/* Returns NaN for anything that is not clearly one number. A wrong guess is worse than no answer. */
+function parseNum(raw){
+  var s=String(raw).trim().replace(/[−–]/g,'-').replace(/\s+/g,' ');
+  /* commas count only as thousands separators: 1,500 yes; 1,5 no (it would silently become 15) */
+  if(s.indexOf(',')>=0){
+    if(!/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) return NaN;
+    s=s.replace(/,/g,'');
+  }
+  var m=s.match(/^([+-]?)(?:(\d+)[- ])?(\d+)\s*\/\s*(\d+)$/);
+  if(m){
+    if(!+m[4]) return NaN;
+    return (m[1]==='-'?-1:1)*((m[2]?+m[2]:0)+m[3]/m[4]);
+  }
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)?parseFloat(s):NaN;
+}
+/* Length also takes feet-and-inches (5' 6-1/2") and an inch mark, whichever row it is typed in. */
+function parseFor(mod,unitId,raw){
+  if(mod!=='length') return parseNum(raw);
+  var s=String(raw).trim().replace(/[’′]/g,"'").replace(/[”″]/g,'"'),inches;
+  var m=s.match(/^([+-]?)(\d+(?:\.\d+)?)\s*'\s*-?\s*([^'"+-][^'"]*)?"?$/);
+  if(m) inches=(m[1]==='-'?-1:1)*(m[2]*12+(m[3]?parseNum(m[3]):0));
+  else if(/"$/.test(s)) inches=parseNum(s.slice(0,-1));
+  else return parseNum(s);
+  return unitId==='in'?inches:convert('length','in',inches)[unitId];
+}
+
+/* ---- numbers out ---- */
+function trim0(s){
+  if(s.indexOf('.')>=0) s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;
+}
+function expo(v,d){ return v.toExponential(d).replace(/(\.\d*?)0+e/,'$1e').replace('.e','e').replace('e+','e'); }
+/* all digits: 8 significant figures */
 function fmt(v){
-  if(v===null||v===undefined||Number.isNaN(v)) return '';
-  if(!Number.isFinite(v)) return v>0?'overflow':'-overflow';
+  if(v===null||!Number.isFinite(v)) return '';
   if(v===0) return '0';
   var a=Math.abs(v);
-  if(a>=1e10||a<1e-7){ return v.toExponential(6).replace(/\.?0+e/,'e').replace('e+','e'); }
-  var mag=Math.floor(Math.log10(a));
-  var dec=Math.min(10,Math.max(0,7-mag));
-  var s=v.toFixed(dec);
-  if(s.indexOf('.')>=0) s=s.replace(/0+$/,'').replace(/\.$/,'');
-  if(s==='-0') s='0';
-  return s;
+  if(a>=1e10||a<1e-6) return expo(v,7);
+  return trim0(v.toFixed(Math.max(0,7-Math.floor(Math.log10(a)))));
 }
-function parseNum(raw){
-  if(typeof raw==='number') return raw;
-  if(raw===null||raw===undefined) return NaN;
-  var s=String(raw).trim().replace(/,/g,'').replace(/[”"]/g,'').replace(/\s+/g,' ');
-  if(!s) return NaN;
-  var m;
-  m=s.match(/^([+-]?)\s*(\d+(?:\.\d+)?)[- ](\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
-  if(m){ var d1=parseFloat(m[4]); if(!d1) return NaN;
-    return (m[1]==='-'?-1:1)*(parseFloat(m[2])+parseFloat(m[3])/d1); }
-  m=s.match(/^([+-]?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
-  if(m){ var d2=parseFloat(m[3]); if(!d2) return NaN;
-    return (m[1]==='-'?-1:1)*parseFloat(m[2])/d2; }
-  if(/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return parseFloat(s);
-  return NaN;
+/* rounded: dec decimals, but never fewer than 4 significant figures, so small values do not become 0 */
+function fmtShop(v,dec,fixed){
+  if(v===null||!Number.isFinite(v)) return '';
+  if(v===0) return '0';
+  if(fixed) return trim0(v.toFixed(dec));
+  var a=Math.abs(v);
+  if(a>=1e10||a<1e-6) return expo(v,3);
+  return trim0(v.toFixed(Math.max(dec,3-Math.floor(Math.log10(a)))));
 }
+
+/* ---- units: f = size of one unit in the base unit; all factors are exact definitions ---- */
+var LB=0.45359237, G=9.80665, IN=0.0254, FT=0.3048, LBF=LB*G;
+var GAL=231*IN*IN*IN, IGAL=0.00454609;           /* US gallon = 231 in³; Imperial = 4.54609 L */
+var HP=550*FT*LBF, BTUH=1055.05585262/3600;      /* mechanical horsepower; BTU (IT) per hour */
 var DIMS={
-  length:{label:'Length',base:'base: metre',units:[
-    {id:'in',name:'Inches',sym:'in',f:0.0254,sys:'imp',frac:true},
-    {id:'ft',name:'Feet',sym:'ft',f:0.3048,sys:'imp',frac:true},
-    {id:'mil',name:'Thou / mil',sym:'mil',f:0.0000254,sys:'imp'},
-    {id:'mm',name:'Millimetres',sym:'mm',f:0.001,sys:'met'},
-    {id:'cm',name:'Centimetres',sym:'cm',f:0.01,sys:'met'},
-    {id:'m',name:'Metres',sym:'m',f:1,sys:'met'}
-  ]},
-  mass:{label:'Mass',base:'base: kilogram',units:[
-    {id:'lb',name:'Pounds',sym:'lb',f:0.45359237,sys:'imp'},
-    {id:'oz',name:'Ounces',sym:'oz',f:0.028349523125,sys:'imp'},
-    {id:'g',name:'Grams',sym:'g',f:0.001,sys:'met'},
-    {id:'kg',name:'Kilograms',sym:'kg',f:1,sys:'met'},
-    {id:'t',name:'Tonnes',sym:'t',f:1000,sys:'met'}
-  ]},
-  pressure:{label:'Pressure',base:'base: pascal',units:[
-    {id:'psi',name:'Pounds / in²',sym:'psi',f:6894.757293168361,sys:'imp'},
-    {id:'ksi',name:'Kilopound / in²',sym:'ksi',f:6894757.293168361,sys:'imp'},
-    {id:'bar',name:'Bar',sym:'bar',f:100000,sys:'met'},
-    {id:'kPa',name:'Kilopascal',sym:'kPa',f:1000,sys:'met'},
-    {id:'MPa',name:'Megapascal',sym:'MPa',f:1000000,sys:'met'},
-    {id:'kgcm',name:'Kgf / cm²',sym:'kgf/cm²',f:98066.5,sys:'met'}
-  ]},
-  torque:{label:'Torque',base:'base: newton-metre',units:[
-    {id:'inlb',name:'Inch-pounds',sym:'in·lb',f:0.1129848290276167,sys:'imp'},
-    {id:'ftlb',name:'Foot-pounds',sym:'ft·lb',f:1.3558179483314004,sys:'imp'},
-    {id:'Nm',name:'Newton-metres',sym:'N·m',f:1,sys:'met'},
-    {id:'kgfm',name:'Kgf-metres',sym:'kgf·m',f:9.80665,sys:'met'}
-  ]},
-  force:{label:'Force',base:'base: newton',units:[
-    {id:'lbf',name:'Pounds-force',sym:'lbf',f:4.4482216152605,sys:'imp'},
-    {id:'ozf',name:'Ounces-force',sym:'ozf',f:0.27801385095378125,sys:'imp'},
-    {id:'N',name:'Newtons',sym:'N',f:1,sys:'met'},
-    {id:'kN',name:'Kilonewtons',sym:'kN',f:1000,sys:'met'},
-    {id:'kgf',name:'Kilograms-force',sym:'kgf',f:9.80665,sys:'met'}
-  ]}
+  length:{label:'Length',units:[
+    {id:'in',sym:'in',name:'inches',f:IN,sys:'imp',d:4,frac:1},
+    {id:'ft',sym:'ft',name:'feet',f:FT,sys:'imp',d:4,frac:1},
+    {id:'mil',sym:'thou',name:'0.001 inch',f:IN/1000,sys:'imp',d:1},
+    {id:'mm',sym:'mm',name:'millimetres',f:.001,sys:'met',d:3},
+    {id:'cm',sym:'cm',name:'centimetres',f:.01,sys:'met',d:4},
+    {id:'m',sym:'m',name:'metres',f:1,sys:'met',d:5}],
+    sizes:{in:['1/16','1/8','3/16','1/4','5/16','3/8','7/16','1/2','5/8','3/4','7/8','1','1-1/4','1-1/2','2'],
+           mm:['3','4','5','6','8','10','12','16','20','25','30','50']}},
+  area:{label:'Area',units:[
+    {id:'in2',sym:'in²',name:'square inches',f:IN*IN,sys:'imp',d:3},
+    {id:'ft2',sym:'ft²',name:'square feet',f:FT*FT,sys:'imp',d:3},
+    {id:'mm2',sym:'mm²',name:'square mm',f:1e-6,sys:'met',d:2},
+    {id:'cm2',sym:'cm²',name:'square cm',f:1e-4,sys:'met',d:3},
+    {id:'m2',sym:'m²',name:'square metres',f:1,sys:'met',d:4}],
+    note:'1 in² = 645.16 mm². 1 ft² = 144 in².',
+    sizes:{in2:['1','5','10','50','100','144'],mm2:['10','50','100','500','1000']}},
+  volume:{label:'Volume',units:[
+    {id:'in3',sym:'in³',name:'cubic inches',f:IN*IN*IN,sys:'imp',d:3},
+    {id:'ft3',sym:'ft³',name:'cubic feet',f:FT*FT*FT,sys:'imp',d:3},
+    {id:'gal',sym:'US gal',name:'US gallons',f:GAL,sys:'imp',d:3},
+    {id:'igal',sym:'Imp gal',name:'Imperial gallons',f:IGAL,sys:'imp',d:3},
+    {id:'mL',sym:'mL',name:'mL = cm³ = cc',f:1e-6,sys:'met',d:1},
+    {id:'L',sym:'L',name:'litres',f:.001,sys:'met',d:3}],
+    note:'Check which gallon the label means: 1 Imperial gallon = 1.2 US gallons.',
+    sizes:{gal:['1','5','10','20','50','55','100'],L:['1','5','10','20','50','100','200']}},
+  mass:{label:'Weight',units:[
+    {id:'lb',sym:'lb',name:'pounds',f:LB,sys:'imp',d:2},
+    {id:'oz',sym:'oz',name:'ounces',f:LB/16,sys:'imp',d:2},
+    {id:'ton',sym:'US ton',name:'2000 lb',f:LB*2000,sys:'imp',d:3},
+    {id:'g',sym:'g',name:'grams',f:.001,sys:'met',d:1},
+    {id:'kg',sym:'kg',name:'kilograms',f:1,sys:'met',d:2},
+    {id:'t',sym:'tonne',name:'1000 kg',f:1000,sys:'met',d:3}],
+    note:'A US ton is 2000 lb. A metric tonne is about 2205 lb. Check which one the load chart uses.',
+    sizes:{lb:['1','5','10','25','50','100','250','500','1000','2000'],kg:['1','5','10','25','50','100','500','1000']}},
+  force:{label:'Force',units:[
+    {id:'lbf',sym:'lbf',name:'pounds-force',f:LBF,sys:'imp',d:2},
+    {id:'ozf',sym:'ozf',name:'ounces-force',f:LBF/16,sys:'imp',d:2},
+    {id:'tonf',sym:'US tonf',name:'2000 lbf',f:LBF*2000,sys:'imp',d:3},
+    {id:'N',sym:'N',name:'newtons',f:1,sys:'met',d:1},
+    {id:'kN',sym:'kN',name:'kilonewtons',f:1000,sys:'met',d:3},
+    {id:'kgf',sym:'kgf',name:'kilograms-force',f:G,sys:'met',d:2}],
+    note:'1 lbf is the pull of a 1 lb weight. 1 kgf is the pull of a 1 kg weight.',
+    sizes:{lbf:['10','50','100','250','500','1000','2500','5000'],kN:['1','5','10','25','50','100']}},
+  torque:{label:'Torque',units:[
+    {id:'inlb',sym:'in·lb',name:'inch-pounds',f:IN*LBF,sys:'imp',d:1},
+    {id:'ftlb',sym:'ft·lb',name:'foot-pounds',f:FT*LBF,sys:'imp',d:2},
+    {id:'Nm',sym:'N·m',name:'newton-metres',f:1,sys:'met',d:2},
+    {id:'kgfm',sym:'kgf·m',name:'kilogram-metres',f:G,sys:'met',d:3}],
+    note:'Check the unit on the wrench: 1 ft·lb = 12 in·lb.',
+    sizes:{inlb:['10','25','50','100','150','200'],ftlb:['10','25','50','75','100','150','200'],Nm:['5','10','25','50','100','150','200']}},
+  pressure:{label:'Pressure',units:[
+    {id:'psi',sym:'psi',name:'pounds / in²',f:LBF/(IN*IN),sys:'imp',d:1},
+    {id:'ksi',sym:'ksi',name:'1000 psi',f:1000*LBF/(IN*IN),sys:'imp',d:3},
+    {id:'bar',sym:'bar',name:'bar',f:1e5,sys:'met',d:2},
+    {id:'kPa',sym:'kPa',name:'kilopascals',f:1000,sys:'met',d:1},
+    {id:'MPa',sym:'MPa',name:'megapascals',f:1e6,sys:'met',d:3},
+    {id:'kgcm',sym:'kgf/cm²',name:'kilograms / cm²',f:G*1e4,sys:'met',d:2}],
+    note:'1 bar = 14.5 psi. 1 MPa = 10 bar.',
+    sizes:{psi:['30','60','90','100','500','1000','1500','2000','3000','5000'],bar:['2','6','10','100','160','200','250']}},
+  flow:{label:'Flow',units:[
+    {id:'gpm',sym:'US GPM',name:'US gal / min',f:GAL/60,sys:'imp',d:2},
+    {id:'igpm',sym:'Imp GPM',name:'Imp gal / min',f:IGAL/60,sys:'imp',d:2},
+    {id:'cfm',sym:'CFM',name:'cubic ft / min',f:FT*FT*FT/60,sys:'imp',d:2},
+    {id:'lpm',sym:'L/min',name:'litres / minute',f:.001/60,sys:'met',d:2},
+    {id:'lps',sym:'L/s',name:'litres / second',f:.001,sys:'met',d:3},
+    {id:'m3h',sym:'m³/h',name:'cubic m / hour',f:1/3600,sys:'met',d:3}],
+    note:'Check which gallon the label means: 1 Imperial gallon = 1.2 US gallons.',
+    sizes:{gpm:['1','2','5','10','15','20','30','50'],cfm:['5','10','20','50','100'],lpm:['5','10','20','40','60','100']}},
+  speed:{label:'Speed',units:[
+    {id:'fpm',sym:'ft/min',name:'feet / minute',f:FT/60,sys:'imp',d:2},
+    {id:'ipm',sym:'in/min',name:'inches / minute',f:IN/60,sys:'imp',d:2},
+    {id:'mph',sym:'mph',name:'miles / hour',f:1609.344/3600,sys:'imp',d:2},
+    {id:'mpm',sym:'m/min',name:'metres / minute',f:1/60,sys:'met',d:2},
+    {id:'mms',sym:'mm/s',name:'mm / second',f:.001,sys:'met',d:2},
+    {id:'ms',sym:'m/s',name:'metres / second',f:1,sys:'met',d:3}],
+    note:'10 m/min = 32.8 ft/min.',
+    sizes:{fpm:['10','25','50','100','200','300','500'],mpm:['5','10','20','30','50','100']}},
+  power:{label:'Power',units:[
+    {id:'hp',sym:'HP',name:'horsepower',f:HP,sys:'imp',d:3},
+    {id:'btuh',sym:'BTU/h',name:'BTU / hour',f:BTUH,sys:'imp',d:1},
+    {id:'W',sym:'W',name:'watts',f:1,sys:'met',d:1},
+    {id:'kW',sym:'kW',name:'kilowatts',f:1000,sys:'met',d:3},
+    {id:'ps',sym:'PS',name:'metric HP',f:75*G,sys:'met',d:3}],
+    note:'HP is mechanical horsepower (745.7 W). Some European nameplates use PS (735.5 W).',
+    sizes:{hp:['1/4','1/2','3/4','1','2','3','5','7.5','10','15','20'],kW:['0.37','0.75','1.5','2.2','4','5.5','7.5','11']}},
+  temp:{label:'Temp',units:[
+    {id:'F',sym:'°F',name:'Fahrenheit',sys:'imp',d:1,z:459.67,s:5/9},
+    {id:'R',sym:'°R',name:'Rankine',sys:'imp',d:1,z:0,s:5/9},
+    {id:'C',sym:'°C',name:'Celsius',sys:'met',d:1,z:273.15,s:1},
+    {id:'K',sym:'K',name:'Kelvin',sys:'met',d:1,z:0,s:1}],
+    note:'This is for a temperature reading. For a rise or drop, 1 °C of change = 1.8 °F of change.',
+    sizes:{F:['-40','0','32','70','100','150','200','212','400'],C:['-40','-20','0','20','40','60','100','200']}}
 };
-function convert(dim,fromId,value){
-  var d=DIMS[dim],from=null,i;
-  for(i=0;i<d.units.length;i++) if(d.units[i].id===fromId) from=d.units[i];
-  if(!from||!Number.isFinite(value)) return null;
-  var base=value*from.f,out={};
-  for(i=0;i<d.units.length;i++) out[d.units[i].id]=base/d.units[i].f;
+function unitOf(mod,id){ return DIMS[mod].units.find(function(u){return u.id===id;}); }
+/* returns {unitId:value} or null when the value is not usable */
+function convert(mod,fromId,v){
+  if(!Number.isFinite(v)) return {};
+  var from=unitOf(mod,fromId),out={};
+  if(mod==='temp'){
+    if(v+from.z<0) return null;                  /* below absolute zero */
+    DIMS.temp.units.forEach(function(u){
+      /* the +/- 1e-10 rounding removes floating-point dust around 0 */
+      out[u.id]=Math.round(((v+from.z)*from.s/u.s-u.z)*1e10)/1e10;
+    });
+  }else DIMS[mod].units.forEach(function(u){ out[u.id]=v*from.f/u.f; });
+  out[fromId]=v;
   return out;
 }
-var TEMP={label:'Temperature',base:'base: kelvin',units:[
-  {id:'F',name:'Fahrenheit',sym:'°F',sys:'imp'},
-  {id:'R',name:'Rankine',sym:'°R',sys:'imp'},
-  {id:'C',name:'Celsius',sym:'°C',sys:'met'},
-  {id:'K',name:'Kelvin',sym:'K',sys:'met'}
-]};
-var T_toK={C:function(v){return v+273.15;},F:function(v){return (v+459.67)*5/9;},
-           K:function(v){return v;},R:function(v){return v*5/9;}};
-var T_fromK={C:function(k){return k-273.15;},F:function(k){return k*9/5-459.67;},
-             K:function(k){return k;},R:function(k){return k*9/5;}};
-function convertTemp(fromId,value){
-  if(!Number.isFinite(value)||!T_toK[fromId]) return null;
-  var k=T_toK[fromId](value),out={};
-  for(var i=0;i<TEMP.units.length;i++) out[TEMP.units[i].id]=T_fromK[TEMP.units[i].id](k);
-  out.__belowAbsZero=k<0;
-  return out;
+
+/* ---- inch fractions ---- */
+/* off = fraction minus true size, in inches: positive means the fraction is bigger */
+function toFraction(inches,den){
+  var n=Math.round(Math.abs(inches)*den),whole=Math.floor(n/den),num=n%den,d=den;
+  while(num&&num%2===0){num/=2;d/=2;}
+  var sign=inches<0&&n?'-':'';
+  return {text:sign+(num?(whole?whole+'-':'')+num+'/'+d:String(whole)),off:n/den-Math.abs(inches)};
 }
-function toFraction(inches,maxDen){
-  maxDen=maxDen||64;
-  if(!Number.isFinite(inches)) return null;
-  var neg=inches<0,x=Math.abs(inches);
-  var whole=Math.floor(x),num=Math.round((x-whole)*maxDen),den=maxDen;
-  if(num===den){whole+=1;num=0;}
-  while(num>0&&num%2===0){num/=2;den/=2;}
-  var exactVal=whole+(num?num/den:0),text;
-  if(num===0) text=String(whole);
-  else if(whole===0) text=num+'/'+den;
-  else text=whole+'-'+num+'/'+den;
-  return {text:(neg?'-':'')+text+'"',exact:Math.abs(exactVal-x)<1e-9};
+function toFeetInches(inches,den){
+  var n=Math.round(Math.abs(inches)*den),ft=Math.floor(n/(12*den));
+  return (inches<0&&n?'-':'')+ft+"' "+toFraction((n-ft*12*den)/den,den).text+'"';
 }
-function toFeetInches(inches){
-  if(!Number.isFinite(inches)) return null;
-  var neg=inches<0,s64=Math.round(Math.abs(inches)*64);
-  var ft=Math.floor(s64/768),fr=toFraction((s64-ft*768)/64,64);
-  if(ft===0) return (neg?'-':'')+fr.text;
-  return (neg?'-':'')+ft+"' "+fr.text;
+function offText(off){
+  if(Math.abs(off)<5e-7) return 'exact';
+  var a=Math.abs(off);
+  return (a<.0001?'<0.0001':a.toFixed(4))+'" '+(off>0?'over':'under');
 }
-/* ---- calculator: tokenizer + shunting-yard + RPN (no eval) ---- */
+
+/* ---- calculator: tokens -> reverse Polish -> value (no eval) ---- */
 function Pct(v){this.v=v;}
-function tokenize(src){
-  var t=[],i=0,s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
-  while(i<s.length){
-    var c=s[i];
-    if(c===' '){i++;continue;}
-    if(/[0-9.]/.test(c)){
-      var j=i,dot=false;
-      while(j<s.length&&/[0-9.]/.test(s[j])){
-        if(s[j]==='.'){ if(dot) throw new Error('Two decimal points in one number'); dot=true; }
-        j++;
-      }
-      var lit=s.slice(i,j),ex=s.slice(j).match(/^[eE][+-]?\d+/);
-      if(ex){lit+=ex[0];j+=ex[0].length;}
-      if(lit==='.') throw new Error('Incomplete number');
-      t.push({type:'num',value:parseFloat(lit)});i=j;continue;
-    }
-    if(/[a-zA-Zπ√]/.test(c)){
-      var k=i; while(k<s.length&&/[a-zA-Zπ√]/.test(s[k])) k++;
-      var w=s.slice(i,k);
-      if(w==='π'||w==='pi') t.push({type:'num',value:Math.PI});
-      else if(w==='ans') t.push({type:'ans'});
-      else if(w==='√'||w==='sqrt') t.push({type:'func',value:'sqrt'});
-      else if(['sin','cos','tan','abs','ln','log'].indexOf(w)>=0) t.push({type:'func',value:w});
-      else throw new Error('Unknown name "'+w+'"');
-      i=k;continue;
-    }
-    if('+-*/^'.indexOf(c)>=0){t.push({type:'op',value:c});i++;continue;}
-    if(c==='('){t.push({type:'lp'});i++;continue;}
-    if(c===')'){t.push({type:'rp'});i++;continue;}
-    if(c==='%'){t.push({type:'pct'});i++;continue;}
-    throw new Error('Unexpected character "'+c+'"');
+var FUNCS=['sin','cos','tan','asin','acos','atan','√'];
+function tokenize(s){
+  var t=[],m;
+  while(s){
+    if((m=s.match(/^(\d+) (\d+)[\/÷](\d+)(?![\d.])/))){          /* 3 1/2 = one number, 3.5 */
+      if(!+m[3]) throw new Error('Cannot divide by zero');
+      t.push({type:'num',value:+m[1]+m[2]/m[3]});
+    }else if((m=s.match(/^\d+ \d*[\/÷]?/))) throw new Error('Finish the fraction, like 3 1/2');
+    else if((m=s.match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/))) t.push({type:'num',value:parseFloat(m[0])});
+    else if((m=s.match(/^ +/))){}
+    else if((m=s.match(/^π/))) t.push({type:'num',value:Math.PI,named:1});
+    else if((m=s.match(/^ans/))) t.push({type:'num',ans:1,named:1});
+    else if((m=s.match(/^(a?(sin|cos|tan)|√)/))) t.push({type:'func',value:m[0]});
+    else if((m=s.match(/^[-+*\/^×÷−]/))) t.push({type:'op',value:{'×':'*','÷':'/','−':'-'}[m[0]]||m[0]});
+    else if((m=s.match(/^[()%]/))) t.push({type:m[0]});
+    else throw new Error('Cannot read "'+s[0]+'"');
+    s=s.slice(m[0].length);
   }
   return t;
 }
 var PREC={'^':4,'u-':3.5,'*':3,'/':3,'+':2,'-':2};
-var RIGHT={'^':true,'u-':true};
 function toRPN(tokens){
-  var out=[],ops=[],prev=null,autoClosed=0;
-  for(var i=0;i<tokens.length;i++){
-    var tk=tokens[i];
-    if(tk.type==='num'||tk.type==='ans'){
-      if(prev&&(prev.type==='num'||prev.type==='ans'||prev.type==='rp'||prev.type==='pct')) throw new Error('Missing operator');
-      out.push(tk);
-    }else if(tk.type==='func'){ ops.push({type:'func',value:tk.value});
-    }else if(tk.type==='pct'){
-      if(!prev||!(prev.type==='num'||prev.type==='ans'||prev.type==='rp')) throw new Error('% needs a number before it');
-      out.push({type:'pct'});
-    }else if(tk.type==='op'){
-      var unary=(tk.value==='-'||tk.value==='+')&&(!prev||prev.type==='op'||prev.type==='lp'||prev.type==='func');
-      if(unary){ if(tk.value==='-') ops.push({type:'op',value:'u-'}); }
-      else{
-        if(!prev||prev.type==='op'||prev.type==='lp') throw new Error('Operator needs a number before it');
-        while(ops.length){
-          var top=ops[ops.length-1];
-          if(top.type==='func'||(top.type==='op'&&(PREC[top.value]>PREC[tk.value]||
-             (PREC[top.value]===PREC[tk.value]&&!RIGHT[tk.value])))) out.push(ops.pop());
-          else break;
-        }
-        ops.push({type:'op',value:tk.value});
-      }
-    }else if(tk.type==='lp'){
-      if(prev&&(prev.type==='num'||prev.type==='ans'||prev.type==='rp'||prev.type==='pct')) throw new Error('Missing operator before "("');
-      ops.push({type:'lp'});
-    }else if(tk.type==='rp'){
-      var found=false;
-      while(ops.length){ var o=ops.pop(); if(o.type==='lp'){found=true;break;} out.push(o); }
-      if(!found) throw new Error('Unmatched ")"');
+  var out=[],ops=[],prev=null;
+  function operand(x){ return x&&(x.type==='num'||x.type===')'||x.type==='%'); }
+  function binary(v){
+    while(ops.length){
+      var top=ops[ops.length-1];
+      if(top.type==='func'||(top.type==='op'&&(PREC[top.value]>PREC[v]||(PREC[top.value]===PREC[v]&&v!=='^')))) out.push(ops.pop());
+      else break;
+    }
+    ops.push({type:'op',value:v});
+  }
+  tokens.forEach(function(tk){
+    /* 2π, 2(3) and 2sin(30) multiply */
+    if(operand(prev)&&(tk.type==='('||tk.type==='func'||tk.named)) binary('*');
+    else if(operand(prev)&&tk.type==='num') throw new Error('Missing + − × or ÷');
+    if(tk.type==='num') out.push(tk);
+    else if(tk.type==='func'||tk.type==='(') ops.push(tk);
+    else if(tk.type==='%'){ if(!operand(prev)) throw new Error('% needs a number before it'); out.push(tk); }
+    else if(tk.type==='op'){
+      if(!operand(prev)){
+        if(tk.value==='-') ops.push({type:'op',value:'u-'});
+        else if(tk.value!=='+') throw new Error('Two signs together');
+      }else binary(tk.value);
+    }else{
+      if(prev&&prev.type==='(') throw new Error('Empty brackets');
+      while(ops.length&&ops[ops.length-1].type!=='(') out.push(ops.pop());
+      if(!ops.length) throw new Error('Too many )');
+      ops.pop();
       if(ops.length&&ops[ops.length-1].type==='func') out.push(ops.pop());
     }
     prev=tk;
-  }
-  while(ops.length){ var last=ops.pop(); if(last.type==='lp'){autoClosed++;continue;} out.push(last); }
-  return {rpn:out,autoClosed:autoClosed,
-          trailing:!!(prev&&(prev.type==='op'||prev.type==='func'||prev.type==='lp'))};
+  });
+  while(ops.length){ var o=ops.pop(); if(o.type!=='(') out.push(o); }   /* open brackets close themselves */
+  return {rpn:out,unfinished:!operand(prev)};
+}
+function snap(x){ return Math.round(x*1e15)/1e15; }                     /* so cos 90 is 0, not 6e-17 */
+function applyFunc(f,a){
+  var r=a*Math.PI/180;
+  if(f==='√'){ if(a<0) throw new Error('No square root of a negative number'); return Math.sqrt(a); }
+  if(f==='sin') return snap(Math.sin(r));
+  if(f==='cos') return snap(Math.cos(r));
+  if(f==='tan'){ if(snap(Math.cos(r))===0) throw new Error('tan has no value at '+fmt(a)+'°'); return snap(Math.tan(r)); }
+  if(f==='atan') return snap(Math.atan(a)*180/Math.PI);
+  if(Math.abs(a)>1) throw new Error((f==='asin'?'sin':'cos')+'⁻¹ needs a number from −1 to 1');
+  return snap((f==='asin'?Math.asin(a):Math.acos(a))*180/Math.PI);
 }
 function evalRPN(rpn,ans){
   var st=[];
-  function pop(){ if(!st.length) throw new Error('Incomplete expression'); return st.pop(); }
-  function plain(x){ return x instanceof Pct ? x.v/100 : x; }
-  for(var i=0;i<rpn.length;i++){
-    var tk=rpn[i];
-    if(tk.type==='num'){st.push(tk.value);continue;}
-    if(tk.type==='ans'){st.push(ans||0);continue;}
-    if(tk.type==='pct'){st.push(new Pct(plain(pop())));continue;}
-    if(tk.type==='func'){
-      var a=plain(pop()),r;
-      switch(tk.value){
-        case 'sqrt': if(a<0) throw new Error('Square root of a negative number'); r=Math.sqrt(a); break;
-        case 'sin': r=Math.sin(a*Math.PI/180); break;
-        case 'cos': r=Math.cos(a*Math.PI/180); break;
-        case 'tan': r=Math.tan(a*Math.PI/180); break;
-        case 'abs': r=Math.abs(a); break;
-        case 'ln': if(a<=0) throw new Error('Log of a non-positive number'); r=Math.log(a); break;
-        case 'log': if(a<=0) throw new Error('Log of a non-positive number'); r=Math.log10(a); break;
-        default: throw new Error('Unknown function');
+  function plain(x){ return x instanceof Pct?x.v/100:x; }
+  rpn.forEach(function(tk){
+    var r;
+    if(tk.type==='num') r=tk.ans?ans||0:tk.value;
+    else if(tk.type==='%') r=new Pct(plain(st.pop()));
+    else if(tk.type==='func') r=applyFunc(tk.value,plain(st.pop()));
+    else if(tk.value==='u-') r=-plain(st.pop());
+    else{
+      var b=st.pop(),a=plain(st.pop());
+      /* 200 + 10% means 10% of the 200, as on a desk calculator */
+      b=b instanceof Pct?((tk.value==='+'||tk.value==='-')?a*b.v/100:b.v/100):b;
+      if(tk.value==='*') r=a*b;
+      else if(tk.value==='/'){ if(b===0) throw new Error('Cannot divide by zero'); r=a/b; }
+      else if(tk.value==='^') r=Math.pow(a,b);
+      else{
+        r=tk.value==='+'?a+b:a-b;
+        if(Math.abs(r)<Math.max(Math.abs(a),Math.abs(b))*1e-14) r=0;    /* 0.1+0.2−0.3 is 0 */
       }
-      st.push(r);continue;
+      if(Number.isNaN(r)) throw new Error('No real answer');
     }
-    if(tk.type==='op'){
-      if(tk.value==='u-'){st.push(-plain(pop()));continue;}
-      var rhs=pop(),lhs=plain(pop()),right;
-      if(rhs instanceof Pct){ right=(tk.value==='+'||tk.value==='-')? lhs*rhs.v/100 : rhs.v/100; }
-      else right=rhs;
-      var res;
-      switch(tk.value){
-        case '+': res=lhs+right; break;
-        case '-': res=lhs-right; break;
-        case '*': res=lhs*right; break;
-        case '/': if(right===0) throw new Error('Cannot divide by zero'); res=lhs/right; break;
-        case '^': res=Math.pow(lhs,right); break;
-      }
-      if(!Number.isFinite(res)) throw new Error('Result is too large to show');
-      st.push(res);continue;
-    }
-  }
-  var final=pop();
-  if(st.length) throw new Error('Incomplete expression');
-  return plain(final);
+    if(!(r instanceof Pct)&&!Number.isFinite(r)) throw new Error('Result is too large to show');
+    st.push(r);
+  });
+  return plain(st.pop());
 }
-function calculate(expr,ans,lenient){
-  if(!expr||!expr.trim()) return {ok:true,value:null};
+/* {value} | {error} | {unfinished:true} */
+function calculate(expr,ans){
+  if(!expr.trim()) return {unfinished:true};
   try{
     var p=toRPN(tokenize(expr));
-    if(!lenient&&p.autoClosed>0) throw new Error('Missing '+p.autoClosed+' closing bracket'+(p.autoClosed>1?'s':''));
-    if(p.trailing){ if(lenient) return {ok:true,value:null}; throw new Error('Expression is unfinished'); }
-    return {ok:true,value:evalRPN(p.rpn,ans)};
-  }catch(e){ return {ok:false,error:e.message}; }
+    return p.unfinished?{unfinished:true}:{value:evalRPN(p.rpn,ans)};
+  }catch(e){ return {error:e.message}; }
 }
+/* ENGINE-END */
 
-/* ============================================================
-   UI
-   ============================================================ */
-var COPY_SVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="11" rx="1.6"/><path d="M13 4.5H5a1.5 1.5 0 0 0-1.5 1.5v8"/></svg>';
-var MODULES=['length','mass','pressure','torque','force','temp','calc'];
-var LABELS={length:'Length',mass:'Mass',pressure:'Pressure',torque:'Torque',force:'Force',temp:'Temperature',calc:'Calculator'};
-var stage=document.getElementById('stage');
-var tabsEl=document.getElementById('tabs');
-var current='length';
-
+/* ============================ PAGE ============================ */
+function $(id){ return document.getElementById(id); }
+function el(tag,cls,html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; if(tag==='button') e.type='button'; return e; }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function recall(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function pressed(b,on){ b.setAttribute('aria-pressed',on?'true':'false'); }
 
-/* --- theme --- */
-var themeBtn=document.getElementById('theme');
-var THEMES=['light','dark','neon'];
-var THEME_NAMES={light:'Light',dark:'Dark',neon:'Neon'};
-var THEME_ICONS={
-  light:'<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="3.9"/><path d="M10 1.6v2M10 16.4v2M1.6 10h2M16.4 10h2M4.1 4.1l1.4 1.4M14.5 14.5l1.4 1.4M15.9 4.1l-1.4 1.4M5.5 14.5l-1.4 1.4"/></svg>',
-  dark:'<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M16.2 12.6A7 7 0 0 1 7.4 3.8a7 7 0 1 0 8.8 8.8z" fill="currentColor"/></svg>',
-  neon:'<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.8l1.9 5.4 5.4 1.9-5.4 1.9-1.9 5.4-1.9-5.4L2.7 9.1l5.4-1.9z" fill="currentColor"/></svg>'
-};
-var savedTheme=recall('bc-theme');
-/* light is the default — the toggle is the only thing that changes it */
-var theme=THEMES.indexOf(savedTheme)>=0?savedTheme:'light';
-function applyTheme(t){
-  theme=t;
-  document.documentElement.setAttribute('data-theme',t);
-  var nextName=THEME_NAMES[THEMES[(THEMES.indexOf(t)+1)%THEMES.length]];
-  themeBtn.innerHTML=THEME_ICONS[t];
-  themeBtn.title=THEME_NAMES[t]+' theme — tap for '+nextName;
-  themeBtn.setAttribute('aria-label',themeBtn.title);
+var COPY_SVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="11" rx="1.6"/><path d="M13 4.5H5a1.5 1.5 0 0 0-1.5 1.5v8"/></svg>';
+function copyText(text,btn){
+  if(!text) return;
+  function done(ok){
+    btn.textContent=ok?'Copied':'Failed'; btn.classList.toggle('done',ok);
+    clearTimeout(btn._t); btn._t=setTimeout(function(){ btn.innerHTML=COPY_SVG; btn.classList.remove('done'); },1100);
+  }
+  function old(){
+    var ta=el('textarea'); ta.value=text; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    ta.remove(); done(ok);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){done(true);},old);
+  else old();
 }
-applyTheme(theme);
-themeBtn.addEventListener('click',function(){
-  var next=THEMES[(THEMES.indexOf(theme)+1)%THEMES.length];
-  applyTheme(next);
-  store('bc-theme',next);
+
+/* ---- theme: light unless the user changes it ---- */
+var THEMES=['light','dark','neon'],THEME_BG={light:'#e9edf1',dark:'#080d14',neon:'#0a0615'};
+var THEME_ICONS={
+  light:'<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="3.9"/><path d="M10 1.6v2M10 16.4v2M1.6 10h2M16.4 10h2M4.1 4.1l1.4 1.4M14.5 14.5l1.4 1.4M15.9 4.1l-1.4 1.4M5.5 14.5l-1.4 1.4"/></svg>',
+  dark:'<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M16.2 12.6A7 7 0 0 1 7.4 3.8a7 7 0 1 0 8.8 8.8z" fill="currentColor"/></svg>',
+  neon:'<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M10 1.8l1.9 5.4 5.4 1.9-5.4 1.9-1.9 5.4-1.9-5.4L2.7 9.1l5.4-1.9z" fill="currentColor"/></svg>'
+};
+var theme=recall('bc-theme'); if(THEMES.indexOf(theme)<0) theme='light';
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',theme);
+  $('theme-color').content=THEME_BG[theme];
+  $('theme').innerHTML=THEME_ICONS[theme];
+  $('theme').title='Colours: '+theme+'. Tap to change.';
+  $('theme').setAttribute('aria-label',$('theme').title);
+}
+$('theme').addEventListener('click',function(){
+  theme=THEMES[(THEMES.indexOf(theme)+1)%3]; store('bc-theme',theme); applyTheme();
 });
 
-/* --- tabs --- */
+/* ---- rounded / all digits ---- */
+var full=recall('bc-full')==='1';
+Array.prototype.forEach.call($('digits').children,function(b){
+  b.addEventListener('click',function(){ full=b.dataset.full==='1'; store('bc-full',full?'1':'0'); paintDigits(); if(current!=='calc') paint(); });
+});
+function paintDigits(){ Array.prototype.forEach.call($('digits').children,function(b){ pressed(b,(b.dataset.full==='1')===full); }); }
+
+/* ---- tabs ---- */
+var MODULES=Object.keys(DIMS).concat('calc'),current=recall('bc-tab');
+if(MODULES.indexOf(current)<0) current='length';
 MODULES.forEach(function(id){
-  var b=document.createElement('button');
-  b.className='tab'; b.type='button'; b.textContent=LABELS[id];
-  b.setAttribute('role','tab');
-  b.setAttribute('aria-selected',id===current?'true':'false');
-  b.addEventListener('click',function(){ show(id); });
-  tabsEl.appendChild(b);
+  var b=el('button','tab',id==='calc'?'Calc':DIMS[id].label);
+  b.dataset.id=id; b.addEventListener('click',function(){ show(id); });
+  $('tabs').appendChild(b);
 });
 function show(id){
   current=id; store('bc-tab',id);
-  Array.prototype.forEach.call(tabsEl.children,function(b,i){
-    b.setAttribute('aria-selected',MODULES[i]===id?'true':'false');
+  Array.prototype.forEach.call($('tabs').children,function(b){ pressed(b,b.dataset.id===id); });
+  $('title').textContent=id==='calc'?'Calculator':id==='temp'?'Temperature':DIMS[id].label;
+  $('digits').hidden=id==='calc';
+  $('stage').innerHTML=''; $('stage').className='stage'+(id==='calc'?' calc':'');
+  if(id==='calc') buildCalc(); else buildConverter();
+}
+function addKey(pad,label,cls,aria,fn){
+  var b=el('button','key '+cls,label);
+  if(aria) b.setAttribute('aria-label',aria);
+  b.addEventListener('mousedown',function(e){ e.preventDefault(); });   /* keep Enter for "=" on a PC */
+  b.addEventListener('click',fn);
+  pad.appendChild(b); return b;
+}
+
+/* ---- converter ----
+   st.on    = the row the keypad types into
+   st.src   = the row the typed value belongs to; every result is worked out from it
+   st.fresh = the next digit starts a new number */
+var states={},ui={};
+function state(){
+  return states[current]||(states[current]={on:DIMS[current].units[0].id,src:null,text:'',fresh:true});
+}
+function buildConverter(){
+  var left=el('section','left'),right=el('section','right'),rows=el('div','rows');
+  ui={rows:{},left:left};
+  DIMS[current].units.forEach(function(u){
+    var row=el('div','row '+u.sys),pick=el('button','pick','<span class="unit"><b>'+u.sym+'</b><small>'+u.name+'</small></span><span class="val"></span>');
+    var copy=el('button','copy',COPY_SVG);
+    copy.setAttribute('aria-label','Copy '+u.name);
+    pick.addEventListener('click',function(){ select(u.id); });
+    copy.addEventListener('click',function(){ copyText(ui.rows[u.id].text,copy); });
+    row.appendChild(pick); row.appendChild(copy); rows.appendChild(row);
+    ui.rows[u.id]={row:row,pick:pick,val:pick.querySelector('.val'),text:''};
   });
-  document.getElementById('subtitle').textContent=LABELS[id];
-  stage.innerHTML='';
-  var layout=document.createElement('div');
-  layout.className='layout';
-  if(id==='calc'){
-    layout.appendChild(buildCalc());
-    stage.appendChild(layout);
-    refreshCalc();
+  ui.info=el('div','info'); ui.info.setAttribute('aria-live','polite');
+  ui.chips=el('div','chips'); ui.chips.setAttribute('role','group'); ui.chips.setAttribute('aria-label','Common sizes');
+  ui.pad=el('div','pad');
+  ['7','8','9','BACK','4','5','6','CLEAR','1','2','3','DASH','0','.','X1','X2'].forEach(function(k){
+    var cls=k==='BACK'||k==='CLEAR'?'del':/^\d|\.$/.test(k)?'':'fn';
+    var b=addKey(ui.pad,k==='BACK'?'⌫':k==='CLEAR'?'Clear':k,cls,k==='BACK'?'Delete last digit':'',function(){ type(b.dataset.k||k); });
+    if(k==='DASH'||k==='X1'||k==='X2') ui[k]=b;
+  });
+  left.appendChild(rows); left.appendChild(ui.info);
+  right.appendChild(ui.chips); right.appendChild(ui.pad);
+  $('stage').appendChild(left); $('stage').appendChild(right);
+  paintKeys(); paint();
+}
+function setKey(b,k,label,aria){ b.dataset.k=k; b.textContent=label; b.setAttribute('aria-label',aria); }
+/* the three blue keys and the common sizes follow the selected row */
+function paintKeys(){
+  var st=state(),u=unitOf(current,st.on),sizes=DIMS[current].sizes;
+  if(u.frac){
+    setKey(ui.DASH,'DASH','1–½','Dash between whole number and fraction');
+    setKey(ui.X1,'/','/','Fraction bar'); setKey(ui.X2,'FT','ft ′','Feet mark');
   }else{
-    layout.className='layout two';
-    layout.appendChild(buildConverter(id));
-    layout.appendChild(buildPresets(id));
-    stage.appendChild(layout);
-    seedConverter(id);
+    setKey(ui.DASH,'SIGN','+/−','Plus or minus');
+    setKey(ui.X1,'00','00','Two zeros'); setKey(ui.X2,'000','000','Three zeros');
   }
+  var id=sizes[st.on]?st.on:Object.keys(sizes).find(function(k){ return unitOf(current,k).sys===u.sys; });
+  if(ui.sizesFor===id) return;
+  ui.sizesFor=id; ui.chips.innerHTML=''; ui.chips.scrollLeft=0;
+  sizes[id].forEach(function(t){
+    var c=el('button','chip',t+(id==='in'?'"':' '+unitOf(current,id).sym));
+    c.dataset.t=t;
+    c.addEventListener('click',function(){ st.on=st.src=id; st.text=t; st.fresh=true; paintKeys(); paint(); });
+    ui.chips.appendChild(c);
+  });
 }
-
-/* --- copy helper --- */
-function copyText(text,btn){
-  function done(){ btn.classList.add('done'); setTimeout(function(){btn.classList.remove('done');},900); }
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(done,function(){fallback(text,done);});
-  } else fallback(text,done);
+function select(id){ var st=state(); st.on=id; st.fresh=true; paintKeys(); paint(); }
+function type(k){
+  var st=state();
+  if(k==='CLEAR'||(k==='BACK'&&st.src!==st.on)){ st.src=null; st.text=''; st.fresh=true; paint(); return; }
+  if(k==='BACK') st.text=st.text.replace(/(' |.)$/,'');
+  else{
+    var t=st.fresh?'':st.text,last=t.split(/['\/ -]/).pop();             /* the number being typed */
+    if(k==='SIGN') t=t[0]==='-'?t.slice(1):'-'+t;
+    else if(k==='DASH'){ if(!t) t='-'; else if(/^(-?|.*' )\d+$/.test(t)) t+='-'; else return; }
+    else if(k==='/'){ if(/(^|[- ])\d+$/.test(t)&&t.indexOf('/')<0) t+='/'; else return; }
+    else if(k==='FT'){ if(/^-?\d+(\.\d+)?$/.test(t)) t+="' "; else return; }
+    else if(k==='.'){ if(last.indexOf('.')>=0||/\/|\d-/.test(t)) return; t+=last?'.':'0.'; }
+    else{
+      if(last==='0'){ if(/^0+$/.test(k)) return; t=t.slice(0,-1); }
+      else if(!last&&/^0+$/.test(k)) k='0';
+      if(t.length+k.length>14) return;
+      t+=k;
+    }
+    st.text=t;
+  }
+  st.src=st.text?st.on:null; st.fresh=!st.text;
+  paint();
 }
-function fallback(text,done){
-  var ta=document.createElement('textarea');
-  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-  document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); done(); }catch(e){}
-  document.body.removeChild(ta);
-}
-
-/* --- converter panels --- */
-function buildConverter(id){
-  var isTemp=(id==='temp');
-  var def=isTemp?TEMP:DIMS[id];
-  var panel=document.createElement('section');
-  panel.className='panel';
-
-  var head=document.createElement('div');
-  head.className='panel-head';
-  head.innerHTML='<h2>'+LABELS[id]+'</h2><span class="base">'+def.base+'</span>';
-  panel.appendChild(head);
-
-  var rows=document.createElement('div');
-  rows.className='rows';
-  var inputs={};
+function paint(){
+  var st=state(),def=DIMS[current],out={},msg='',has=st.src!==null;
+  if(has){
+    var v=parseFor(current,st.src,st.text);
+    if(Number.isNaN(v)) msg=/^-?$/.test(st.text)?'Now type the number.'
+      :/^[\d' -]+\/?$/.test(st.text)?'Finish the fraction, for example 1-1/2.'
+      :/,/.test(st.text)?'Not clear. Use a dot for decimals, for example 1.5.'
+      :'This is not a number the converter can read.';
+    else{
+      out=convert(current,st.src,v);
+      if(!out){ out={}; msg='Not possible: this is below absolute zero (−273.15 °C, −459.67 °F).'; }
+    }
+  }
   def.units.forEach(function(u){
-    var row=document.createElement('div');
-    row.className='row '+u.sys;
-    var fieldId='f-'+id+'-'+u.id;
-    row.innerHTML=
-      '<span class="sym">'+u.sym+'</span>'+
-      '<label class="uname" for="'+fieldId+'">'+u.name+'</label>'+
-      '<span class="field"><input class="val" id="'+fieldId+'" type="text" autocomplete="off" '+
-        'inputmode="'+(u.frac?'text':'decimal')+'" spellcheck="false" placeholder="—" '+
-        'aria-label="'+u.name+'"></span>'+
-      '<button class="copy" type="button" title="Copy '+u.sym+' value" aria-label="Copy '+u.name+'">'+COPY_SVG+'</button>';
-    rows.appendChild(row);
-    var inp=row.querySelector('input');
-    inputs[u.id]=inp;
-    inp.addEventListener('input',function(){ drive(id,u.id); });
-    inp.addEventListener('focus',function(){ inp.select(); });
-    row.querySelector('.copy').addEventListener('click',function(){ copyText(inp.value,this); });
+    var r=ui.rows[u.id],mine=has&&st.src===u.id,on=st.on===u.id;
+    r.text=mine?st.text:(u.id in out?(full?fmt(out[u.id]):fmtShop(out[u.id],u.d,current==='temp')):'');
+    /* a typed fraction also shows its decimal value: 1-1/2 = 1.5; once another row is selected, only the decimal */
+    var dec=mine&&!msg&&/['\/]/.test(r.text)?(full?fmt(out[u.id]):fmtShop(out[u.id],u.d)):'';
+    if(dec&&!on){ r.text=dec; dec=''; }
+    r.val.innerHTML='<span>'+(esc(r.text)||(on?'':'–'))+'</span>'+(dec?'<em>= '+dec+'</em>':'');
+    r.val.className='val'+(r.text?'':' empty')+(r.text.length+dec.length>12?' long':'');
+    r.row.className='row '+u.sys+(on?' on':'')+(on&&st.fresh&&r.text?' fresh':'')+(on&&msg?' bad':'');
+    pressed(r.pick,on);
   });
-  panel.appendChild(rows);
-
-  var readout=document.createElement('div');
-  readout.className='readout'; readout.id='readout-'+id;
-  readout.setAttribute('aria-live','polite');
-  panel.appendChild(readout);
-
-  var foot=document.createElement('div');
-  foot.className='foot';
-  foot.innerHTML='<span class="hint">'+(isTemp
-      ? 'Type in any box — the other three follow.'
-      : (id==='length'
-        ? 'Inch and foot boxes take fractions: <code>3-1/2</code>, <code>1/8</code>, <code>.5</code>.'
-        : 'Type in any box — the rest follow instantly.'))+'</span>';
-  var reset=document.createElement('button');
-  reset.className='btn'; reset.type='button'; reset.textContent='Clear';
-  reset.addEventListener('click',function(){
-    def.units.forEach(function(u){ inputs[u.id].value=''; });
-    state[id]=null; paintReadout(id,null,null); syncChips(id,null,'');
-    inputs[def.units[0].id].focus();
-  });
-  foot.appendChild(reset);
-  panel.appendChild(foot);
-
-  panels[id]={inputs:inputs,def:def,isTemp:isTemp};
-  return panel;
+  Array.prototype.forEach.call(ui.chips.children,function(c){ pressed(c,st.src===ui.sizesFor&&c.dataset.t===st.text); });
+  if(msg) ui.info.innerHTML='<p class="bad">'+msg+'</p>';
+  else if(!has) ui.info.innerHTML='<p>'+(current==='length'?'Tap a unit, then type. Fractions: 1-1/2. Feet and inches: 5′ 6-1/2.':'Tap a unit, then type. '+(def.note||''))+'</p>';
+  else if(current==='length'){
+    var i=out.in,f16=toFraction(i,16),f64=toFraction(i,64);
+    ui.info.innerHTML=cell('Nearest 1/16',f16.text+'"',offText(f16.off))+cell('Nearest 1/64',f64.text+'"',offText(f64.off))
+      +cell('Feet + inches',toFeetInches(i,16),'to 1/16');
+  }else ui.info.innerHTML='<p>'+def.note+'</p>';
 }
+function cell(k,v,sub){ return '<div class="cell"><small>'+k+'</small><b'+(v.length>10?' class="long"':'')+'>'+v+'</b><small>'+esc(sub)+'</small></div>'; }
 
-/* seeded only after the panel is in the document, so the readout strip can paint */
-function seedConverter(id){
-  var P=panels[id];
-  var seed=state[id]||DEFAULTS[id];
-  if(!seed){ paintReadout(id,null,null); return; }
-  P.inputs[seed.unit].value=seed.text;
-  drive(id,seed.unit);
-}
-
-var panels={};
-var state={};
-var DEFAULTS={
-  length:{unit:'in',text:'1-1/2'},
-  mass:{unit:'lb',text:'50'},
-  pressure:{unit:'psi',text:'3000'},
-  torque:{unit:'ftlb',text:'75'},
-  force:{unit:'lbf',text:'500'},
-  temp:{unit:'F',text:'70'}
-};
-/* one tap loads the size and spreads it across every unit in the module */
-var PRESETS={
-  length:[
-    {unit:'in',sys:'imp',label:'inch',suffix:'"',
-     items:['1/8','1/4','3/8','1/2','5/8','3/4','1','1-1/4','1-1/2','2']},
-    {unit:'mm',sys:'met',label:'millimetre',suffix:' mm',
-     items:['3','5','6','8','10','12','16','20','25','50']}
-  ],
-  mass:[
-    {unit:'lb',sys:'imp',label:'pound',suffix:' lb',items:['1','5','10','25','50','100','250']},
-    {unit:'kg',sys:'met',label:'kilogram',suffix:' kg',items:['1','5','10','25','50','100']}
-  ],
-  pressure:[
-    {unit:'psi',sys:'imp',label:'psi',suffix:' psi',items:['90','500','1000','1500','2000','2500','3000','5000']},
-    {unit:'bar',sys:'met',label:'bar',suffix:' bar',items:['6','10','100','160','200','250']}
-  ],
-  torque:[
-    {unit:'ftlb',sys:'imp',label:'foot-pound',suffix:' ft·lb',items:['10','25','50','75','100','150','200']},
-    {unit:'Nm',sys:'met',label:'newton-metre',suffix:' N·m',items:['10','25','50','100','150','200']}
-  ],
-  force:[
-    {unit:'lbf',sys:'imp',label:'pound-force',suffix:' lbf',items:['100','250','500','1000','2500','5000']},
-    {unit:'kN',sys:'met',label:'kilonewton',suffix:' kN',items:['1','5','10','25','50']}
-  ],
-  temp:[
-    {unit:'F',sys:'imp',label:'fahrenheit',suffix:' °F',items:['32','70','100','150','200','212','400']},
-    {unit:'C',sys:'met',label:'celsius',suffix:' °C',items:['0','20','40','60','100','200']}
-  ]
-};
-
-function buildPresets(id){
-  var aside=document.createElement('aside');
-  aside.className='presets';
-  var html='<h3>Common sizes</h3>';
-  (PRESETS[id]||[]).forEach(function(g){
-    html+='<div class="pgroup '+g.sys+'"><span class="plabel">'+g.label+'</span><div class="pchips">';
-    g.items.forEach(function(v){
-      html+='<button type="button" class="pchip" aria-pressed="false" data-unit="'+g.unit+
-            '" data-text="'+v+'">'+v+g.suffix+'</button>';
-    });
-    html+='</div></div>';
-  });
-  aside.innerHTML=html;
-  var chips=aside.querySelectorAll('.pchip');
-  Array.prototype.forEach.call(chips,function(ch){
-    ch.addEventListener('click',function(){
-      applyPreset(id,ch.getAttribute('data-unit'),ch.getAttribute('data-text'));
-    });
-  });
-  if(panels[id]) panels[id].chips=chips;
-  return aside;
-}
-function applyPreset(id,unit,text){
-  var P=panels[id];
-  if(!P) return;
-  P.def.units.forEach(function(u){ P.inputs[u.id].value=''; });
-  P.inputs[unit].value=text;
-  drive(id,unit);
-}
-function syncChips(id,unit,text){
-  var P=panels[id];
-  if(!P||!P.chips) return;
-  var t=(text||'').trim();
-  Array.prototype.forEach.call(P.chips,function(ch){
-    ch.setAttribute('aria-pressed',
-      (ch.getAttribute('data-unit')===unit&&ch.getAttribute('data-text')===t)?'true':'false');
-  });
-}
-
-function drive(id,unitId){
-  var P=panels[id];
-  if(!P) return;
-  var src=P.inputs[unitId];
-  var raw=src.value;
-  state[id]={unit:unitId,text:raw};
-  syncChips(id,unitId,raw);
-
-  if(raw.trim()===''){
-    src.classList.remove('bad');
-    P.def.units.forEach(function(u){ if(u.id!==unitId) P.inputs[u.id].value=''; });
-    state[id]=null;
-    paintReadout(id,null,null);
-    return;
-  }
-  var v=parseNum(raw);
-  if(Number.isNaN(v)){
-    src.classList.add('bad');
-    P.def.units.forEach(function(u){ if(u.id!==unitId) P.inputs[u.id].value=''; });
-    paintReadout(id,null,'Not a number yet — keep typing');
-    return;
-  }
-  src.classList.remove('bad');
-  var out=P.isTemp?convertTemp(unitId,v):convert(id,unitId,v);
-  P.def.units.forEach(function(u){
-    if(u.id!==unitId) P.inputs[u.id].value=fmt(out[u.id]);
-  });
-  paintReadout(id,out,null);
-}
-
-function paintReadout(id,out,message){
-  var el=document.getElementById('readout-'+id);
-  if(!el) return;
-  if(message){ el.innerHTML='<span class="chip warn"><span class="k">note</span><span class="v">'+message+'</span></span>'; return; }
-  if(!out){ el.innerHTML='<span class="chip"><span class="k">ready</span><span class="v">type a value</span></span>'; return; }
-  var html='';
-  if(id==='length'){
-    var inches=out.in, fr=toFraction(inches,64);
-    html+=chip('nearest 1/64', fr.text+(fr.exact?'':' ≈'), !fr.exact);
-    html+=chip('feet + inches', toFeetInches(inches), false);
-    html+=chip('thou', fmt(Math.round(out.mil*10)/10)+' mil', false);
-  }else if(id==='temp'){
-    html+=chip('differences', 'Δ1 °C = Δ1.8 °F', false);
-    html+=chip(out.__belowAbsZero?'check':'rounded',
-               out.__belowAbsZero?'below absolute zero'
-               :fmt(Math.round(out.C*10)/10)+' °C / '+fmt(Math.round(out.F*10)/10)+' °F',
-               out.__belowAbsZero);
-  }else if(id==='pressure'){
-    html+=chip('rounded', fmt(Math.round(out.psi))+' psi', false);
-    html+=chip('rounded', fmt(Math.round(out.bar*10)/10)+' bar', false);
-    html+=chip('rounded', fmt(Math.round(out.MPa*100)/100)+' MPa', false);
-  }else if(id==='torque'){
-    html+=chip('rounded', fmt(Math.round(out.ftlb*10)/10)+' ft·lb', false);
-    html+=chip('rounded', fmt(Math.round(out.Nm*10)/10)+' N·m', false);
-    html+=chip('rounded', fmt(Math.round(out.inlb))+' in·lb', false);
-  }else if(id==='mass'){
-    html+=chip('weighs', fmt(Math.round(out.kg*9.80665*100)/100)+' N', false);
-    html+=chip('weighs', fmt(Math.round(out.lb*100)/100)+' lbf', false);
-  }else if(id==='force'){
-    html+=chip('lifts', fmt(Math.round(out.N/9.80665*100)/100)+' kg', false);
-    html+=chip('lifts', fmt(Math.round(out.lbf*100)/100)+' lb', false);
-  }
-  el.innerHTML=html;
-}
-function chip(k,v,warn){
-  return '<span class="chip'+(warn?' warn':'')+'"><span class="k">'+k+'</span><span class="v">'+v+'</span></span>';
-}
-
-/* --- calculator --- */
-var expr='', ans=null, settled=false;
+/* ---- calculator ---- */
+var expr='',ans=null,settled=false,calcErr='',hist=[];
+try{ hist=(JSON.parse(recall('bc-hist'))||[]).filter(function(h){ return typeof h.e==='string'&&Number.isFinite(h.v); }).slice(-3); }catch(e){}
+if(hist.length) ans=hist[hist.length-1].v;
 var KEYS=[
-  ['√','fn','√('],['^','fn','^'],['(','fn','('],[')','fn',')'],
-  ['C','warnk','CLEAR'],['⌫','warnk','BACK'],['%','op','%'],['÷','op','÷'],
-  ['7','','7'],['8','','8'],['9','','9'],['×','op','×'],
-  ['4','','4'],['5','','5'],['6','','6'],['−','op','-'],
-  ['1','','1'],['2','','2'],['3','','3'],['+','op','+'],
-  ['π','fn','π'],['0','','0'],['.','','.'],['=','eq','EQUALS']
+  ['sin','fn','sin('],['cos','fn','cos('],['tan','fn','tan('],['π','fn','π'],['√','fn','√('],
+  ['sin⁻¹','fn','asin('],['cos⁻¹','fn','acos('],['tan⁻¹','fn','atan('],['x²','fn','^2'],['xʸ','fn','^','Power'],
+  ['(','fn','('],[')','fn',')'],['%','fn','%'],['Last answer','fn wide','ans'],
+  ['7','','7'],['8','','8'],['9','','9'],['⌫','del','BACK','Delete last'],['Clear','del','CLEAR'],
+  ['4','','4'],['5','','5'],['6','','6'],['×','op','×'],['÷','op','÷'],
+  ['1','','1'],['2','','2'],['3','','3'],['+','op','+'],['−','op','−'],
+  ['0','','0'],['.','','.'],['3 ½','fn',' ','Space between whole number and fraction, as in 3 1/2'],['=','eq','EQUALS']
 ];
+/* what the operator sees for an expression */
+function pretty(e){
+  return e.replace(/ans/g,ans===null?'0':ans<0?'('+fmt(ans).replace('-','−')+')':fmt(ans))
+    .replace(/a(sin|cos|tan)/g,'$1⁻¹').replace(/\^2(?![\d.])/g,'²').replace(/([+−×÷])/g,' $1 ').replace(/([\d)%²π]) {2,}/g,'$1 ');
+}
 function buildCalc(){
-  var panel=document.createElement('section');
-  panel.className='panel';
-  panel.innerHTML=
-    '<div class="panel-head"><h2>Calculator</h2><span class="base">degrees · % · √ · ^</span></div>'+
-    '<div class="calc-screen">'+
-      '<div id="expr" role="textbox" aria-label="Expression" tabindex="0"></div>'+
-      '<div class="preview" id="preview"></div>'+
-    '</div>'+
-    '<div class="ansbar"><span id="ans-label">No previous answer</span><button type="button" id="ans-btn" hidden>use ans</button></div>'+
-    '<div class="pad" id="pad"></div>'+
-    '<div class="foot"><span class="hint">Keyboard works too — digits, <code>+ - * / ^ ( ) %</code>, Enter, Backspace, Esc.</span>'+
-      '<button class="btn" type="button" id="copy-result">Copy result</button></div>';
-  var pad=panel.querySelector('#pad');
-  KEYS.forEach(function(k){
-    var b=document.createElement('button');
-    b.type='button'; b.className='key '+k[1]; b.textContent=k[0];
-    b.addEventListener('click',function(){ press(k[2]); });
-    pad.appendChild(b);
-  });
-  panel.querySelector('#copy-result').addEventListener('click',function(){
-    var r=calculate(expr,ans,false);
-    copyText(r.ok&&r.value!==null?fmt(r.value):'',this);
-  });
-  panel.querySelector('#ans-btn').addEventListener('click',function(){ press('ans'); });
-  return panel;
+  var left=el('section','left'),right=el('section','right');
+  ui={hist:el('div','hist'),screen:el('div','screen','<div class="expr"></div><div class="res"><button type="button" class="copy" aria-label="Copy result">'+COPY_SVG+'</button><output></output></div><div class="frac"></div>')};
+  ui.expr=ui.screen.querySelector('.expr'); ui.out=ui.screen.querySelector('output'); ui.frac=ui.screen.querySelector('.frac');
+  ui.screen.querySelector('.copy').addEventListener('click',function(){ var r=calculate(expr,ans); copyText('value' in r?fmt(r.value):'',this); });
+  var pad=el('div','pad');
+  KEYS.forEach(function(k){ addKey(pad,k[0],k[1],k[3],function(){ press(k[2]); }); });
+  left.appendChild(ui.hist); left.appendChild(ui.screen); right.appendChild(pad);
+  $('stage').appendChild(left); $('stage').appendChild(right);
+  paintCalc();
 }
-function press(tok){
-  if(tok==='CLEAR'){ expr=''; settled=false; refreshCalc(); return; }
-  if(tok==='BACK'){
-    settled=false;
-    expr=expr.replace(/(√\(|ans|π|[\s\S])$/,'');
-    refreshCalc(); return;
-  }
-  if(tok==='EQUALS'){
-    var r=calculate(expr,ans,false);
-    if(r.ok&&r.value!==null){ ans=r.value; expr=fmt(r.value); settled=true; }
-    else { settled=false; }
-    refreshCalc(r.ok?null:r.error);
-    return;
-  }
-  /* a fresh digit after "=" starts a new sum; an operator continues from the answer */
-  if(settled){
-    if(/[0-9.]/.test(tok)||tok==='√('||tok==='('||tok==='π') expr='';
+function press(k){
+  var wasErr=calcErr; calcErr='';
+  if(k==='CLEAR'){ expr=''; settled=false; }
+  else if(k==='BACK'){
+    if(settled) expr=''; else expr=expr.replace(/(a?(sin|cos|tan)\(|√\(|ans|[\s\S])$/,'');
     settled=false;
   }
-  expr+=tok;
-  refreshCalc();
+  else if(k==='EQUALS'){
+    if(settled) return;
+    var r=calculate(expr,ans);
+    if('value' in r){
+      hist.push({e:pretty(expr),v:r.value}); hist=hist.slice(-3); store('bc-hist',JSON.stringify(hist));
+      ans=r.value; expr='ans'; settled=true;                            /* keeps the full-precision answer */
+    }else calcErr=r.error||(expr?'The sum is not finished':'');
+  }else{
+    if(settled&&/^([\d.(π]|a?(sin|cos|tan)|√|ans)/.test(k)) expr='';     /* a number after "=" starts a new sum */
+    settled=false;
+    if(k==='ans'&&/[\d.)%πs]$/.test(expr)) calcErr='Press + − × or ÷ first';
+    else if(k===' '&&!/(^|[^\d. ])\d+$/.test(expr)) calcErr='First type the whole number, then this key, then 1 ÷ 2';
+    else if(k==='÷'&&/\d+ \d+$/.test(expr)) expr+='/';                   /* 3 1÷2 is the fraction 3 1/2 */
+    else if(expr.length<80) expr+=k;
+  }
+  paintCalc();
 }
-function refreshCalc(forcedError){
-  var e=document.getElementById('expr'), p=document.getElementById('preview');
-  if(!e||!p) return;
-  e.textContent=expr;
-  e.scrollLeft=e.scrollWidth;
-  var lab=document.getElementById('ans-label'), btn=document.getElementById('ans-btn');
-  if(ans===null){ lab.textContent='No previous answer'; btn.hidden=true; }
-  else { lab.textContent='ans = '+fmt(ans); btn.hidden=false; }
+/* put an old result into the sum at full precision */
+function reuse(v){
+  if(!settled&&/[\d.)%πs]$/.test(expr)){ calcErr='Press + − × or ÷ first'; paintCalc(); return; }
+  if(settled) expr='';
+  settled=false; calcErr='';
+  var t=String(+v.toPrecision(12)); expr+=v<0?'('+t.replace('-','−')+')':t;
+  paintCalc();
+}
+function paintCalc(){
+  ui.hist.innerHTML=hist.length?'':'<p>Angles are in degrees. For 3-1/2 type: 3, the “3 ½” key, 1 ÷ 2.</p>';
+  hist.forEach(function(h){
+    var b=el('button','','<span>'+esc(h.e)+' =</span><b>'+fmt(h.v)+'</b>');
+    b.setAttribute('aria-label',h.e+' = '+fmt(h.v)+'. Tap to use this answer');
+    b.addEventListener('click',function(){ reuse(h.v); });
+    ui.hist.appendChild(b);
+  });
+  ui.expr.textContent=settled?hist[hist.length-1].e+' =':pretty(expr);
+  ui.expr.scrollTop=ui.expr.scrollHeight;
+  var r=calcErr?{error:calcErr}:calculate(expr,ans),typing=/ \d*\/?$/.test(expr)&&!calcErr;
+  ui.out.className=r.error&&!typing?'err':settled?'final':'';
+  ui.out.textContent=typing?'':r.error||('value' in r?fmt(r.value):expr?'':'0');
+  var fr='';
+  if('value' in r&&r.value%1!==0&&Math.abs(r.value)<10000){
+    var f=toFraction(r.value,64); fr='as inch fraction: '+f.text+'"  ('+offText(f.off)+')';
+  }
+  ui.frac.textContent=fr;
+}
 
-  if(forcedError){ p.className='preview error'; p.textContent=forcedError; return; }
-  if(settled){ p.className='preview final'; p.textContent='= '+expr; return; }
-  if(!expr){ p.className='preview'; p.textContent=''; return; }
-  var live=calculate(expr,ans,true);
-  if(!live.ok){ p.className='preview error'; p.textContent=live.error; return; }
-  if(live.value===null){ p.className='preview'; p.textContent=''; return; }
-  p.className='preview';
-  p.innerHTML='<span class="eq">=</span> '+fmt(live.value);
-}
+/* ---- keyboard and paste on a computer ---- */
 document.addEventListener('keydown',function(ev){
-  if(current!=='calc') return;
-  var ae=document.activeElement;
-  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) return;
-  var k=ev.key;
-  if(/^[0-9]$/.test(k)||k==='.'||k==='('||k===')'||k==='%'||k==='^'){ press(k); ev.preventDefault(); }
-  else if(k==='*'){ press('×'); ev.preventDefault(); }
-  else if(k==='/'){ press('÷'); ev.preventDefault(); }
-  else if(k==='+'||k==='-'){ press(k); ev.preventDefault(); }
-  else if(k==='Enter'||k==='='){ press('EQUALS'); ev.preventDefault(); }
-  else if(k==='Backspace'){ press('BACK'); ev.preventDefault(); }
-  else if(k==='Escape'){ press('CLEAR'); ev.preventDefault(); }
+  if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
+  var k=ev.key,ae=document.activeElement;
+  /* Enter and Space belong to a button that was reached with Tab */
+  if((k==='Enter'||k===' ')&&ae&&ae.tagName==='BUTTON'&&ae.matches(':focus-visible')) return;
+  var calc=current==='calc',map=calc
+    ?{'*':'×','x':'×','/':'÷','-':'−','+':'+','(':'(',')':')','%':'%','^':'^',' ':' ','.':'.','Enter':'EQUALS','=':'EQUALS','Backspace':'BACK','Escape':'CLEAR','Delete':'CLEAR'}
+    :{'.':'.','/':ui.X1.dataset.k==='/'?'/':'','-':ui.DASH.dataset.k,' ':ui.DASH.dataset.k==='DASH'?'DASH':'',"'":ui.X2.dataset.k==='FT'?'FT':'','Backspace':'BACK','Escape':'CLEAR','Delete':'CLEAR'};
+  var t=/^\d$/.test(k)?k:map.hasOwnProperty(k)?map[k]:null;
+  if(!calc&&(k==='ArrowDown'||k==='ArrowUp')){
+    var us=DIMS[current].units,i=us.indexOf(unitOf(current,state().on));
+    select(us[(i+(k==='ArrowDown'?1:us.length-1))%us.length].id); ev.preventDefault(); return;
+  }
+  if(t===null) return;
+  ev.preventDefault();
+  if(t) (calc?press:type)(t);
+});
+document.addEventListener('paste',function(ev){
+  if(current==='calc') return;
+  var t=(ev.clipboardData.getData('text')||'').trim().replace(/[−–]/g,'-').slice(0,20);
+  if(!t) return;
+  var st=state(); st.src=st.on; st.text=t; st.fresh=true; paint(); ev.preventDefault();
 });
 
-/* --- boot --- */
-var startTab=recall('bc-tab');
-if(MODULES.indexOf(startTab)>=0) current=startTab;
-show(current);
+applyTheme(); paintDigits(); show(current);
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
 </html>
